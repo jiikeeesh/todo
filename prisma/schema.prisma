@@ -1,0 +1,25 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../app/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model Task {
+  id            Int           @id @default(autoincrement())
+  title         String
+  done          Boolean       @default(false)
+  createdAt     DateTime      @default(now())
+  completedAt   DateTime?
+  timeEntries   TimeEntry[]
+}
+
+model TimeEntry {
+  id        Int       @id @default(autoincrement())
+  taskId    Int
+  task      Task      @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  startedAt DateTime  @default(now())
+  endedAt   DateTime?
+}
