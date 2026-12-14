@@ -1,8 +1,10 @@
 import { Suspense } from "react";
+import { connection } from "next/server";
 import { prisma } from "@/lib/prisma";
 import TaskList from "./task-list";
 
 async function Tasks() {
+  await connection(); // opt into request-time rendering (we use the current date)
   const tasks = await prisma.task.findMany({
     orderBy: { createdAt: "desc" },
     include: { timeEntries: true },
