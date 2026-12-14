@@ -1,19 +1,34 @@
+import { Suspense } from "react";
 import { prisma } from "@/lib/prisma";
-import { addTask } from "./actions";
 import TaskList from "./task-list";
 
-export const dynamic = "force-dynamic";
-
-export default async function Home() {
+async function Tasks() {
   const tasks = await prisma.task.findMany({
-    orderBy: [{ done: "asc" }, { createdAt: "desc" }],
+    orderBy: { createdAt: "desc" },
     include: { timeEntries: true },
   });
+
+  const startOfDay = new Date();
+  startOfDay.setHours(0, 0, 0, 0);
+  const dayStart = startOfDay.getTime();
 
   const data = tasks.map((t) => ({
     id: t.id,
     title: t.title,
+    type: t.type,
     done: t.done,
+    completedAt: t.completedAt?.getTime() ?? null,
+    todayMs: t.timeEntries.reduce(
+      (sum, e) =>
+        e.endedAt && e.endedAt.getTime() > dayStart
+          ? sum + (e.endedAt.getTime() - Math.max(e.startedAt.getTime(), dayStart))
+          : sum,
+      0,
+    ),
+    lastStartedAt:
+      t.timeEntries.length > 0
+        ? Math.max(...t.timeEntries.map((e) => e.startedAt.getTime()))
+        : null,
     // Closed time in ms, plus the start of the running entry (if any)
     trackedMs: t.timeEntries.reduce(
       (sum, e) =>
@@ -24,21 +39,25 @@ export default async function Home() {
       t.timeEntries.find((e) => !e.endedAt)?.startedAt.getTime() ?? null,
   }));
 
+  return <TaskList tasks={data} />;
+}
+
+function Skeleton() {
   return (
-    <main className="mx-auto max-w-2xl p-6">
-      <h1 className="mb-6 text-3xl font-bold">My Tasks</h1>
-      <form action={addTask} className="mb-6 flex gap-2">
-        <input
-          name="title"
-          required
-          placeholder="What are you working on?"
-          className="flex-1 rounded border border-zinc-400 bg-transparent px-3 py-2"
-        />
-        <button className="rounded bg-blue-600 px-4 py-2 text-white hover:bg-blue-700">
-          Add
-        </button>
-      </form>
-      <TaskList tasks={data} />
+    <div className="space-y-4 p-6">
+      {[0, 1, 2].map((i) => (
+        <div key={i} className="h-12 animate-pulse rounded-2xl bg-black/5" />
+      ))}
+    </div>
+  );
+}
+
+export default function Home() {
+  return (
+    <main className="mx-auto w-full max-w-4xl px-4 py-10">
+      <Suspense fallback={<Skeleton />}>
+        <Tasks />
+      </Suspense>
     </main>
   );
 }

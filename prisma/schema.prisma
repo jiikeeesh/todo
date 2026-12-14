@@ -10,6 +10,7 @@ datasource db {
 model Task {
   id            Int           @id @default(autoincrement())
   title         String
+  type          String        @default("Work")
   done          Boolean       @default(false)
   createdAt     DateTime      @default(now())
   completedAt   DateTime?

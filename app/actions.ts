@@ -6,7 +6,8 @@ import { prisma } from "@/lib/prisma";
 export async function addTask(formData: FormData) {
   const title = String(formData.get("title") ?? "").trim();
   if (!title) return;
-  await prisma.task.create({ data: { title } });
+  const type = String(formData.get("type") ?? "Work");
+  await prisma.task.create({ data: { title, type } });
   revalidatePath("/");
 }
 
